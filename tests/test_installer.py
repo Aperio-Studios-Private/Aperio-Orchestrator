@@ -281,10 +281,12 @@ class InstallerTests(unittest.TestCase):
         self.assertTrue((self.prefix / "share" / "aperio" / "VERSION").is_file())
 
     def test_rollback_restore_back_survives_a_failed_backup_move(self) -> None:
-        # Deep injection N1: a read-only share only reaches the "move the current
-        # library aside" failure. The inner branch (library moved aside, then the
-        # backup move fails) is forced via a PATH shim that fails exactly the
-        # moves whose source is a backup directory.
+        # The shared Python installer has no shell `mv` to shim, so the
+        # backup-move failure is injected with the installer's test-only
+        # fault hook (APERIO_INSTALLER_FAULT). The branch under test is
+        # the same: the library was moved aside, the backup move fails,
+        # and the moved-aside library must come back with the backup
+        # unconsumed.
         install = self.run_install()
         self.assertEqual(install.returncode, 0, install.stderr)
         update = self.run_install("--update")
@@ -292,16 +294,7 @@ class InstallerTests(unittest.TestCase):
         lib = self.prefix / "share" / "aperio"
         backups_before = sorted((self.prefix / "share").glob("aperio.backup.*"))
         self.assertTrue(backups_before)
-        wrapper = self.root / "fakebin-rollback"
-        wrapper.mkdir()
-        (wrapper / "mv").write_text(
-            "#!/bin/sh\n"
-            'case "$1" in *aperio.backup.*) exit 1 ;; esac\n'
-            'exec /bin/mv "$@"\n',
-            encoding="utf-8",
-        )
-        (wrapper / "mv").chmod(0o755)
-        env = dict(self.env, PATH=f"{wrapper}:{os.environ['PATH']}")
+        env = dict(self.env, APERIO_INSTALLER_FAULT="fail-launcher-and-backup-moves")
         rollback = subprocess.run(
             ["bash", str(ROOT / "install.sh"), "--prefix", str(self.prefix), "--rollback"],
             check=False,
@@ -316,27 +309,19 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(sorted((self.prefix / "share").glob("aperio.backup.*")), backups_before)
 
     def test_update_failure_restore_survives_a_failed_backup_move(self) -> None:
-        # Deep injection N1, update path: the shim fails the launcher move (so the
-        # update aborts and the ERR trap fires) AND any move whose source is a
-        # backup directory, forcing restore_update through its inner branch: the
-        # moved-aside library must come back even though the backup cannot be
-        # moved into place.
+        # The shared Python installer has no shell `mv` to shim, so the
+        # launcher/backup-move failures are injected with the
+        # installer's test-only fault hook (APERIO_INSTALLER_FAULT).
+        # The branch under test is the same: the update aborts, the
+        # backup cannot be moved back, and the moved-aside library must
+        # come back so a working install remains.
         install = self.run_install()
         self.assertEqual(install.returncode, 0, install.stderr)
         update = self.run_install("--update")
         self.assertEqual(update.returncode, 0, update.stderr)
         backups_before = sorted((self.prefix / "share").glob("aperio.backup.*"))
         self.assertTrue(backups_before)
-        wrapper = self.root / "fakebin-update"
-        wrapper.mkdir()
-        (wrapper / "mv").write_text(
-            "#!/bin/sh\n"
-            'case "$1" in *aperio.backup.*|*.aperio-wrapper.tmp) exit 1 ;; esac\n'
-            'exec /bin/mv "$@"\n',
-            encoding="utf-8",
-        )
-        (wrapper / "mv").chmod(0o755)
-        env = dict(self.env, PATH=f"{wrapper}:{os.environ['PATH']}")
+        env = dict(self.env, APERIO_INSTALLER_FAULT="fail-launcher-and-backup-moves")
         update = subprocess.run(
             ["bash", str(ROOT / "install.sh"), "--prefix", str(self.prefix), "--update"],
             check=False,
@@ -347,7 +332,7 @@ class InstallerTests(unittest.TestCase):
         )
         self.assertEqual(update.returncode, 1, update.stderr)
         self.assertIn("could not restore", update.stderr)
-        # with the backup move forced to fail, restore_update guarantees a working
+        # with the backup move forced to fail, restore guarantees a working
         # library (the moved-aside copy comes back), not the pre-update content
         lib = self.prefix / "share" / "aperio"
         self.assertTrue((lib / "VERSION").is_file())
@@ -450,6 +435,59 @@ class InstallerTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 2)
         self.assertIn("unsafe prefix", result.stderr)
+
+    def test_conflicting_flags_are_rejected(self) -> None:
+        for args in (("--uninstall", "--update"), ("--check", "--rollback"), ("--check", "--uninstall")):
+            result = self.run_install(*args)
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertIn("cannot be combined", result.stderr)
+
+    def test_plain_install_backs_up_previous_install(self) -> None:
+        install = self.run_install()
+        self.assertEqual(install.returncode, 0, install.stderr)
+        probe = self.prefix / "share" / "aperio" / "aperio" / "UPDATE_PROBE"
+        probe.write_text("old\n", encoding="utf-8")
+        second = self.run_install()
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertFalse(probe.exists())
+        backups = list((self.prefix / "share").glob("aperio.backup.*"))
+        self.assertEqual(len(backups), 1)
+        self.assertTrue((backups[0] / "aperio" / "UPDATE_PROBE").is_file())
+        rollback = self.run_install("--rollback")
+        self.assertEqual(rollback.returncode, 0, rollback.stderr)
+        self.assertTrue(probe.is_file())
+
+    def test_uninstall_removes_update_backups(self) -> None:
+        install = self.run_install()
+        self.assertEqual(install.returncode, 0, install.stderr)
+        update = self.run_install("--update")
+        self.assertEqual(update.returncode, 0, update.stderr)
+        self.assertEqual(len(list((self.prefix / "share").glob("aperio.backup.*"))), 1)
+        removed = self.run_install("--uninstall")
+        self.assertEqual(removed.returncode, 0, removed.stderr)
+        self.assertFalse((self.prefix / "share" / "aperio").exists())
+        self.assertEqual(list((self.prefix / "share").glob("aperio.backup.*")), [])
+
+    def test_install_reports_version_binary_skill_and_next_step(self) -> None:
+        result = self.run_install()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("installed Aperio 2.0.0.dev0", result.stdout)
+        self.assertIn("binary:", result.stdout)
+        self.assertIn("skill:", result.stdout)
+        self.assertIn("PATH", result.stdout)
+        self.assertIn("aperio --version", result.stdout)
+
+    def test_codex_skill_installed_when_codex_home_exists(self) -> None:
+        codex_home = self.home / ".codex"
+        codex_home.mkdir()
+        install = self.run_install()
+        self.assertEqual(install.returncode, 0, install.stderr)
+        codex_skill = codex_home / "skills" / "aperio" / "SKILL.md"
+        self.assertTrue(codex_skill.is_file())
+        self.assertIn("codex", install.stdout)
+        removed = self.run_install("--uninstall")
+        self.assertEqual(removed.returncode, 0, removed.stderr)
+        self.assertFalse(codex_skill.exists())
 
     def test_prefix_that_resolves_to_root_is_refused(self) -> None:
         result = subprocess.run(
