@@ -32,7 +32,7 @@ claim a local test run that did not happen.
    from another tool's fixture set.
 3. **Multi-agent shared context.** Multiple agents working at once must not
    lose context and must be able to work together. Extend, do not duplicate,
-   the existing durable message store (`src/aperio/mesh.py`, `mediator.py`,
+   the existing durable message store (`src/aperio/mesh.py`, `src/aperio/mediator.py`,
    `docs/COORDINATION.md`), which is currently a local SQLite mailbox, mainly
    builder/auditor, with identity as a label, and with live two-host exchange
    explicitly unproven.
@@ -49,7 +49,7 @@ claim a local test run that did not happen.
   lessons, doctor). Write tools are excluded by design.
 - `src/aperio/skillspector.py` is a static skill scanner (prompt-injection /
   skill risk), not a design-output slop detector. Do not confuse the two.
-- `src/aperio/mesh.py` / `mediator.py` give a durable local mailbox. A live
+- `src/aperio/mesh.py` / `src/aperio/mediator.py` give a durable local mailbox. A live
   two-host exchange still has to be proven separately.
 - Impeccable reference (read-only, local skill source, HEAD `2ef15b93`):
   live mode boots a helper server, injects overlay JS into the page served
@@ -62,7 +62,7 @@ claim a local test run that did not happen.
 
 - **Chunk 1 — Slop detector core (first).** New stdlib-only module, e.g.
   `src/aperio/slop.py`, plus tests in `tests/test_slop.py`, following the
-  existing `skillspector.py` pattern (deterministic, scored findings,
+  existing `src/aperio/skillspector.py` pattern (deterministic, scored findings,
   severity bands, no execution of scanned content). Rules: generic-gradient
   / shine-sweep placeholders, purple-blue default gradients, emoji in UI,
   lorem/placeholder text presented as real content, invented stats or

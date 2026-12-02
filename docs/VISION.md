@@ -157,10 +157,10 @@ research handoff; do not lift a number from this summary without checking it.
    fresh-context reviewer.
 7. **Multi-host compatibility is a folder and config problem.** Agent Skills
    became a vendor-neutral standard under the Linux Foundation's Agentic AI
-   Foundation on 22 Oct 2026 (Reported). A skill is a folder with `SKILL.md`
+   Foundation on 22 Oct 2026 (Reported). A skill is a folder with `skill/aperio/SKILL.md`
    plus optional scripts, references, and assets, but hosts scan different
    folders, so one canonical copy must be copied or symlinked into each, and
-   slash commands and orchestration engines do not port even when `SKILL.md`
+   slash commands and orchestration engines do not port even when `skill/aperio/SKILL.md`
    knowledge does. MCP config locations also differ per host. No source
    verified identical behaviour across Anti-Gravity, Claude, Codex, OpenCode,
    and DeepSeek Harness.
