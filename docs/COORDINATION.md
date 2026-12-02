@@ -50,3 +50,20 @@ PYTHONPATH=src python3 -m aperio --project . message ack <id> --by auditor
   builder message wakes the auditor even when the Git tree is unchanged.
 - The store is local and not cryptographically authenticated. Reviewer identity
   is a label, not proof of identity.
+
+## Shared-context ledger
+
+The shared-context ledger in `src/aperio/ledger.py` extends the message
+store above with append-only context entries for one task, in the same
+SQLite file but in new tables. The `messages` table is untouched. A new
+agent loads a task's context as a snapshot without chat history: the
+snapshot carries a versioned digest over every entry for the task, the
+entry count, and the last sequence number, plus one page of entries.
+
+Entries are facts, decisions, plans, evidence references, questions,
+or notes. A correction is a new entry that supersedes an earlier one;
+entries are never edited or deleted. Acknowledgement is receipt only,
+recorded per actor, and never changes an entry or the digest. Nothing
+blocks on unacked entries, and sender and recipient are labels, not
+proof of identity. There is no CLI command for the ledger in this
+chunk; call the store from code. Tests are in `tests/test_ledger.py`.
