@@ -42,7 +42,7 @@ PowerShell 7:
 pwsh -File install.ps1
 ```
 
-The installer copies the package to `~/.local/share/aperio`, creates `~/.local/bin/aperio`, and installs the skill (with references) under `~/.claude/skills/aperio`. The installer does not edit host settings, use sudo, or download anything. The host's ability to load the skill is not yet independently verified.
+Both entry points run the same installer (`install.py`, Python 3.10 or newer required). It copies the package to `~/.local/share/aperio`, creates the launcher in `~/.local/bin`, installs the skill (with references) under `~/.claude/skills/aperio` and, when a Codex home exists, under `~/.codex/skills/aperio`, and then checks itself by running the installed launcher. It writes files only in the install prefix and those skill homes, uses no sudo, and downloads nothing. It does not edit host settings or shell startup files. The host's ability to load the skill is not yet independently verified.
 
 To test without installing:
 
