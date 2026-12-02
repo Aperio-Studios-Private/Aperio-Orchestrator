@@ -9,7 +9,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from aperio.slop import band_for, format_report, load_palette, parse_tokens, scan, scan_text
+from aperio.slop import (
+    band_for,
+    format_report,
+    load_palette,
+    parse_tokens,
+    scan,
+    scan_text,
+)
 
 
 def _categories(findings):
