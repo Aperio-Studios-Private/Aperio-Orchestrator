@@ -18,7 +18,7 @@ is not reproducible by a command, do not treat it as true.
 | Python | 3.10+ (CPU-independent, standard library only) |
 | License | MIT; see `LICENSE` |
 | Old repository | Private archive; do not force-push, publish, or copy its history. See `docs/ARCHIVE.md` |
-| Current tests | 408 passing at handoff; re-run them, do not cite this number from memory |
+| Current tests | 418 passing at handoff; re-run them, do not cite this number from memory |
 
 ## 2. What Aperio is
 
@@ -51,7 +51,7 @@ git diff --check
 
 Expected at handoff:
 
-- **408 tests pass**
+- **418 tests pass**
 - `ruff check src tests` exits 0
 - `aperio drift` prints `DRIFT CHECK: clean`
 - `git diff --check` is silent
@@ -76,6 +76,7 @@ whole-repository security audit.
 | Reporting | `dashboard.py`, `handoff.py`, `repo.py`, `drift.py` | Read-only dashboard, handoff, Git facts, docs drift |
 | Audit/evidence | `audit.py`, `evidence.py`, `inspect.py` | Bounded audit ledger, evidence manifests, read-only inspection |
 | Coordination | `mesh.py`, `mediator.py` | Local durable message store and disposition |
+| Shared context | `src/aperio/ledger.py` | Append-only context ledger over the mesh store: versioned digest, per-actor ack, loadable snapshot |
 | CLI | `cli.py`, `__main__.py` | Commands and exit codes |
 
 Full details are in `docs/ARCHITECTURE.md`. Do not duplicate an implementation in
@@ -193,7 +194,7 @@ changing scope.
 - Local mesh store, mediator, installer, PowerShell installer under `pwsh` on macOS.
 - Optional `sandbox-exec` shell isolation and fail-closed behavior.
 - Toolchain installer, dashboard, secret scan, versioned state, recovery, resume.
-- Full suite: 408 tests; CI on Python 3.10/3.12/3.14.
+- Full suite: 418 tests; CI on Python 3.10/3.12/3.14.
 
 ### Deferred, not blockers
 
@@ -251,7 +252,7 @@ commit.
 
 - [ ] `git status --short` is clean.
 - [ ] `git rev-parse HEAD` equals `origin/main`.
-- [ ] 408 tests pass locally (or the difference is recorded).
+- [ ] 418 tests pass locally (or the difference is recorded).
 - [ ] Ruff, drift, and diff checks pass.
 - [ ] CI result is recorded for the HEAD being handed off.
 - [ ] `docs/STATUS.md` has no claim that the code contradicts.
