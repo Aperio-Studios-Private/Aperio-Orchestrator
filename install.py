@@ -412,10 +412,10 @@ def _do_check(ctx: Context) -> int:
 
 def _do_rollback(ctx: Context) -> int:
     if not ctx.share.is_dir():
-        raise InstallerError(f"no update backup found under {ctx.share}", 2)
+        raise InstallerError(f"no update backup found under {ctx.share} (no valid update backup)", 2)
     backup = next((b for b in _list_backups(ctx.share) if (b / MARKER).is_file()), None)
     if backup is None:
-        raise InstallerError(f"no valid update backup found under {ctx.share}", 2)
+        raise InstallerError(f"no update backup found under {ctx.share} (no valid update backup)", 2)
     if ctx.dry_run:
         print(f"would: remove {ctx.lib}")
         print(f"would: restore {backup} to {ctx.lib}")
